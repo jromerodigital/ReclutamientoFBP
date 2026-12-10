@@ -10,13 +10,18 @@ const RECRUITER_WHATSAPP =
 const RECRUITER_EMAIL =
   import.meta.env.VITE_RECRUITER_EMAIL || 'jromeroa@fonbienes.com.pe';
 
+const DEFAULT_WEBHOOK_URL =
+  'https://script.google.com/macros/s/AKfycbxLgUHuxnLf1-ZuLr8_70qzrJHXmlvKhvBot1M5d6O3IrcR_QlOgY42Fy501_cVSN5U/exec';
+
+const getWebhookUrl = () => import.meta.env.VITE_WEBHOOK_URL || DEFAULT_WEBHOOK_URL;
+
 const LOCAL_STORAGE_KEY = 'fonbienes_local_applications';
 
 /**
  * Envía la postulación al Google Apps Script (VITE_WEBHOOK_URL) o la guarda localmente en modo prueba.
  */
 export async function submitApplication(candidateData) {
-  const webhookUrl = import.meta.env.VITE_WEBHOOK_URL;
+  const webhookUrl = getWebhookUrl();
   const { cvScore, cvKeywords, cvSummary } = analyzeCandidateProfile(
     candidateData.cvText,
     candidateData.experience
@@ -77,7 +82,7 @@ export async function submitApplication(candidateData) {
  * Obtiene la lista de postulaciones desde Google Sheets o localStorage.
  */
 export async function fetchApplications() {
-  const webhookUrl = import.meta.env.VITE_WEBHOOK_URL;
+  const webhookUrl = getWebhookUrl();
   if (!webhookUrl) {
     return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || '[]');
   }
@@ -91,7 +96,7 @@ export async function fetchApplications() {
  * Valida credenciales de administrador contra Google Sheets (hoja Usuarios) o fallback local.
  */
 export async function loginAdmin(username, password) {
-  const webhookUrl = import.meta.env.VITE_WEBHOOK_URL;
+  const webhookUrl = getWebhookUrl();
   if (!webhookUrl) {
     if (username === 'admin' && password === 'fonbienes2027') {
       return { ok: true, user: { username: 'admin', name: 'Reclutador Fonbienes', role: 'admin' } };
@@ -110,7 +115,7 @@ export async function loginAdmin(username, password) {
  * Actualiza el estado de un candidato en Google Sheets o localStorage.
  */
 export async function updateApplicationStatus(id, status) {
-  const webhookUrl = import.meta.env.VITE_WEBHOOK_URL;
+  const webhookUrl = getWebhookUrl();
   if (!webhookUrl) {
     const existing = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || '[]');
     const updated = existing.map((r) => (r.ID === id ? { ...r, Estado: status } : r));
