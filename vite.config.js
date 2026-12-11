@@ -3,6 +3,6 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: '/postulacion/',
+  base: '/',
   plugins: [react(), tailwindcss()],
 })
