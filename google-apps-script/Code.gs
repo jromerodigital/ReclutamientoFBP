@@ -203,7 +203,7 @@ function doPost(e) {
       fecha,
       hora,
       body.fullName || '',
-      body.phone ? '+51 ' + body.phone : '',
+      body.phone ? "'+51 " + body.phone : '',
       body.email || '',
       body.role || '',
       body.experience || '',
