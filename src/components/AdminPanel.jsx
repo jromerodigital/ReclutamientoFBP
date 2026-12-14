@@ -11,6 +11,8 @@ import {
   Search,
   Sparkles,
   Users,
+  Phone,
+  Mail,
 } from 'lucide-react';
 import {
   fetchApplications,
@@ -25,6 +27,35 @@ function getScoreBadge(score) {
   if (num >= 75) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
   if (num >= 50) return 'bg-amber-50 text-amber-700 border-amber-200';
   return 'bg-slate-100 text-slate-600 border-slate-200';
+}
+
+function formatPeruDate(value) {
+  if (!value) return '—';
+  const str = String(value).trim();
+  // Si ya viene legible (ej. "Mié 16 Dic" o "14/12/2026"), devolverlo tal cual
+  if (!str.includes('T') && !str.endsWith('Z')) return str;
+  const date = new Date(str);
+  if (Number.isNaN(date.getTime())) return str;
+  return new Intl.DateTimeFormat('es-PE', {
+    timeZone: 'America/Lima',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
+function formatPeruTime(value) {
+  if (!value) return '';
+  const str = String(value).trim();
+  if (!str.includes('T') && !str.endsWith('Z')) return str;
+  const date = new Date(str);
+  if (Number.isNaN(date.getTime())) return str;
+  return new Intl.DateTimeFormat('es-PE', {
+    timeZone: 'America/Lima',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(date);
 }
 
 export function AdminPanel({ onClose }) {
@@ -186,7 +217,7 @@ export function AdminPanel({ onClose }) {
       : 0;
 
   return (
-    <div className="animate-step-in mx-auto w-full max-w-5xl py-6">
+    <div className="animate-step-in mx-auto w-full max-w-6xl py-6">
       {/* Topbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div className="flex items-center gap-3">
@@ -200,7 +231,7 @@ export function AdminPanel({ onClose }) {
               Headhunter · Postulantes
             </h1>
             <p className="text-xs text-slate-500">
-              Sesión: {user.name}
+              Sesión: {user.name} · Hora Lima (GMT-5)
             </p>
           </div>
         </div>
@@ -278,8 +309,8 @@ export function AdminPanel({ onClose }) {
         </select>
       </div>
 
-      {/* Lista de candidatos estilo Indeed/Computrabajo */}
-      <div className="mt-5 space-y-3">
+      {/* Contenido */}
+      <div className="mt-5">
         {isLoading ? (
           <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-12 text-sm text-slate-500">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -290,107 +321,140 @@ export function AdminPanel({ onClose }) {
             No hay postulantes registrados con esos filtros.
           </div>
         ) : (
-          filtered.map((item) => {
-            const totalScore = item['Score Total (0-100)'] ?? 0;
-            const phoneClean = String(item.Celular || '').replace(/\D/g, '');
-            return (
-              <div
-                key={item.ID}
-                className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 transition-colors hover:border-slate-300"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-mono text-slate-400">
-                        {item.ID}
-                      </span>
-                      <span className="text-xs text-slate-400">
-                        · {item['Fecha Registro']} {item['Hora Registro']}
-                      </span>
-                    </div>
-                    <h3 className="mt-1 text-base font-bold text-slate-900">
-                      {item['Nombres y Apellidos']}
-                    </h3>
-                    <p className="text-xs font-medium text-[#057c3f]">
-                      {item.Puesto}
-                    </p>
-                  </div>
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            {/* Tabla con columnas claras en Desktop */}
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <th className="px-4 py-3.5">Candidato</th>
+                    <th className="px-4 py-3.5">Puesto y Registro</th>
+                    <th className="px-4 py-3.5">Evaluación</th>
+                    <th className="px-4 py-3.5">Análisis IA</th>
+                    <th className="px-4 py-3.5">Entrevista</th>
+                    <th className="px-4 py-3.5">Estado</th>
+                    <th className="px-4 py-3.5 text-right">Acción</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filtered.map((item) => {
+                    const totalScore = item['Score Total (0-100)'] ?? 0;
+                    const phoneClean = String(item.Celular || '').replace(/\D/g, '');
+                    const regDate = formatPeruDate(item['Fecha Registro']);
+                    const regTime = formatPeruTime(item['Hora Registro']);
+                    const intDate = formatPeruDate(item['Fecha Entrevista']);
+                    const intTime = formatPeruTime(item['Hora Entrevista']);
 
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold ${getScoreBadge(
-                        totalScore
-                      )}`}
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      Score: {totalScore}/100
-                    </span>
+                    return (
+                      <tr key={item.ID} className="align-top hover:bg-slate-50/60 transition-colors">
+                        <td className="px-4 py-4">
+                          <p className="font-bold text-slate-900">
+                            {item['Nombres y Apellidos']}
+                          </p>
+                          <div className="mt-1 space-y-0.5 text-xs text-slate-500">
+                            <p className="flex items-center gap-1.5">
+                              <Phone className="h-3 w-3 text-slate-400" />
+                              {item.Celular || '—'}
+                            </p>
+                            <p className="flex items-center gap-1.5">
+                              <Mail className="h-3 w-3 text-slate-400" />
+                              {item.Correo || '—'}
+                            </p>
+                          </div>
+                        </td>
 
-                    <select
-                      value={item.Estado || 'Citado'}
-                      onChange={(e) => handleStatusChange(item.ID, e.target.value)}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 focus:outline-none"
-                    >
-                      {STATUS_OPTIONS.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+                        <td className="px-4 py-4">
+                          <span className="inline-block rounded-md bg-[#057c3f]/10 px-2 py-0.5 text-xs font-semibold text-[#057c3f]">
+                            {item.Puesto}
+                          </span>
+                          <p className="mt-1.5 font-mono text-[11px] text-slate-400">
+                            {item.ID}
+                          </p>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            {regDate} {regTime ? `· ${regTime}` : ''}
+                          </p>
+                        </td>
 
-                {item['Resumen IA'] && (
-                  <p className="mt-3 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-                    <span className="font-semibold text-slate-800">Análisis IA: </span>
-                    {item['Resumen IA']}
-                  </p>
-                )}
+                        <td className="px-4 py-4">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${getScoreBadge(
+                              totalScore
+                            )}`}
+                          >
+                            <Sparkles className="h-3 w-3" />
+                            {totalScore}/100
+                          </span>
+                          <p className="mt-1.5 text-xs text-slate-500">
+                            Quiz: <strong>{item['Score Quiz (0-5)'] ?? 0}/5</strong> · CV:{' '}
+                            <strong>{item['Score CV (0-100)'] ?? 0}%</strong>
+                          </p>
+                        </td>
 
-                {item['Keywords Detectadas'] && (
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {String(item['Keywords Detectadas'])
-                      .split(',')
-                      .map((kw) => kw.trim())
-                      .filter(Boolean)
-                      .map((kw) => (
-                        <span
-                          key={kw}
-                          className="rounded-md bg-[#057c3f]/10 px-2 py-0.5 text-[11px] font-medium text-[#057c3f]"
-                        >
-                          {kw}
-                        </span>
-                      ))}
-                  </div>
-                )}
+                        <td className="max-w-xs px-4 py-4">
+                          <p className="text-xs leading-relaxed text-slate-600">
+                            {item['Resumen IA'] || 'Sin resumen disponible.'}
+                          </p>
+                          {item['Keywords Detectadas'] && (
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {String(item['Keywords Detectadas'])
+                                .split(',')
+                                .map((kw) => kw.trim())
+                                .filter(Boolean)
+                                .map((kw) => (
+                                  <span
+                                    key={kw}
+                                    className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700"
+                                  >
+                                    {kw}
+                                  </span>
+                                ))}
+                            </div>
+                          )}
+                        </td>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <span>
-                      <strong>Entrevista:</strong> {item['Fecha Entrevista']} ·{' '}
-                      {item['Hora Entrevista']}
-                    </span>
-                    <span>
-                      <strong>Quiz:</strong> {item['Score Quiz (0-5)']}/5
-                    </span>
-                    <span>{item.Correo}</span>
-                  </div>
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <p className="text-xs font-semibold text-slate-900">
+                            {intDate}
+                          </p>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            {intTime}
+                          </p>
+                        </td>
 
-                  {phoneClean && (
-                    <a
-                      href={`https://wa.me/${phoneClean}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366]/10 px-3 py-1.5 font-semibold text-[#128C7E] hover:bg-[#25D366]/20"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      WhatsApp
-                    </a>
-                  )}
-                </div>
-              </div>
-            );
-          })
+                        <td className="px-4 py-4">
+                          <select
+                            value={item.Estado || 'Citado'}
+                            onChange={(e) => handleStatusChange(item.ID, e.target.value)}
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-[#057c3f] focus:outline-none"
+                          >
+                            {STATUS_OPTIONS.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+
+                        <td className="px-4 py-4 text-right">
+                          {phoneClean && (
+                            <a
+                              href={`https://wa.me/${phoneClean}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366]/15 px-3 py-1.5 text-xs font-semibold text-[#128C7E] hover:bg-[#25D366]/25"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                              WhatsApp
+                            </a>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
       </div>
     </div>
